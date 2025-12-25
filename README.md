@@ -1,6 +1,6 @@
 # Cabinet Planner Pro
 
-[![Deploy to Cloudflare][cloudflarebutton]]
+[![Deploy to Cloudflare][![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Memozasse/cabinet-planner-pro-precision-kitchen-calculator)]
 
 A professional cabinet planning application built on Cloudflare Workers. Design, visualize, and manage cabinet layouts with an intuitive drag-and-drop interface, real-time previews, and seamless collaboration features.
 
@@ -81,7 +81,7 @@ bun run deploy
 
 Assets are automatically bundled and served via Cloudflare's SPA handling. Custom domain support via `wrangler.toml`.
 
-[![Deploy to Cloudflare][cloudflarebutton]]
+[![Deploy to Cloudflare][![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Memozasse/cabinet-planner-pro-precision-kitchen-calculator)]
 
 ## Project Structure
 
