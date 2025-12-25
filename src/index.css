@@ -1,4 +1,5 @@
 @tailwind base;
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700&display=swap');
 @tailwind components;
 @tailwind utilities;
 @layer base {
@@ -58,6 +59,11 @@
   .dark body {
     background-image: radial-gradient(#1f2937 1px, transparent 1px);
   }
+  
+  [dir="rtl"] .font-mono {
+    direction: ltr;
+    display: inline-block;
+  }
 }
 @media print {
   @page {
@@ -86,8 +92,9 @@
   th, td {
     border: 1px solid #ddd !important;
     padding: 6px !important;
+    text-align: inherit !important;
   }
-  .font-mono {
-    font-family: 'JetBrains Mono', monospace !important;
+  [dir="rtl"] {
+    direction: rtl !important;
   }
 }

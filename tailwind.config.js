@@ -5,16 +5,18 @@ export default {
   theme: {
   	extend: {
   		fontFamily: {
-  			sans: [
-  				'Inter',
-  				'-apple-system',
-  				'BlinkMacSystemFont',
-  				'Segoe UI',
-  				'Roboto',
-  				'sans-serif'
-  			],
+				sans: [
+					'Inter',
+					'Noto Sans Arabic',
+					'-apple-system',
+					'BlinkMacSystemFont',
+					'Segoe UI',
+					'Roboto',
+					'sans-serif'
+				],
 			display: [
-				'Inter',
+					'Inter',
+					'Noto Sans Arabic',
 				'system-ui',
 				'sans-serif'
 			],
