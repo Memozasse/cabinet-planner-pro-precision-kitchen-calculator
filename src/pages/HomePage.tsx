@@ -3,7 +3,6 @@ import {
   Ruler,
   Box,
   DoorOpen,
-  ClipboardCopy,
   Download,
   Table as TableIcon,
   ListOrdered,
@@ -47,7 +46,6 @@ export function HomePage() {
     backPanelInsetToggle: true,
     numShelves: 0,
   });
-  // Auxiliary state for raw input string handling to prevent "jumpy" UI
   const { t, lang, setLang, isRtl } = useI18n();
   const [inputValues, setInputValues] = useState<Record<string, string>>({});
   const [expandedCabinets, setExpandedCabinets] = useState<Set<number>>(new Set());
@@ -68,6 +66,7 @@ export function HomePage() {
   };
   const exportCsv = (mode: 'copy' | 'download') => {
     const timestamp = new Date().toISOString();
+    const totalArea = cuttingList.reduce((sum, p) => sum + (p.area || 0), 0);
     const summary = `${t('csvSummary')}\n${t('csvWallLength')},${inputs.totalWallLength}\n${t('csvTotalCabinets')},${plan.length}\n${t('csvTotalArea')},${totalArea} cm2\n${t('csvGenerated')},${timestamp}\n\n`;
     const planHeader = `${t('csvPlanHeader')}\nCabinet ID,Width (cm),Height (cm),Depth (cm),Door Count,Door Size (W x H)\n`;
     const planRows = plan.map(c =>
@@ -94,9 +93,9 @@ export function HomePage() {
   };
   const handlePrint = () => window.print();
   const totalArea = cuttingList.reduce((sum, p) => sum + (p.area || 0), 0);
-  const sheetArea = 244 * 122; // cm2
+  const sheetArea = 244 * 122;
   const theoreticalSheets = (totalArea / sheetArea).toFixed(2);
-  const realisticSheets = (parseFloat(theoreticalSheets) * 1.15).toFixed(1); // 15% waste factor
+  const realisticSheets = (parseFloat(theoreticalSheets) * 1.15).toFixed(1);
   const isValid = inputs.totalWallLength > 0 && inputs.maxCabinetWidth > 0 && inputs.maxCabinetWidth <= inputs.totalWallLength;
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 print:p-0">
@@ -131,7 +130,6 @@ export function HomePage() {
           </div>
         </header>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          {/* Inputs Section */}
           <aside className="lg:col-span-4 space-y-6 print:hidden">
             <Card className="border-accent/40 shadow-sm">
               <CardHeader className="pb-3 border-b bg-muted/20">
@@ -147,10 +145,10 @@ export function HomePage() {
                   </div>
                   <Input
                     id="totalWallLength"
-                    type="number" 
+                    type="number"
                     placeholder="e.g. 300"
-                    value={inputValues.totalWallLength ?? inputs.totalWallLength} 
-                    onChange={e => handleInputChange('totalWallLength', e.target.value)} 
+                    value={inputValues.totalWallLength ?? inputs.totalWallLength}
+                    onChange={e => handleInputChange('totalWallLength', e.target.value)}
                     className={cn(inputs.totalWallLength <= 0 && "border-destructive")}
                   />
                 </div>
@@ -219,7 +217,6 @@ export function HomePage() {
               </CardContent>
             </Card>
           </aside>
-          {/* Results Section */}
           <main className="lg:col-span-8 space-y-6">
             {!isValid ? (
               <div className="h-64 flex flex-col items-center justify-center border-2 border-dashed rounded-xl bg-muted/20 p-8 text-center">
@@ -277,7 +274,7 @@ export function HomePage() {
                                       <TableBody>
                                         {cab.parts.map((p, idx) => (
                                           <TableRow key={idx} className="border-none hover:bg-transparent group/part">
-                                            <TableCell className="py-1 text-xs">{t(p.name.toLowerCase().replace(/ /g, '').replace(/[\(\)]/g, '') as any) || p.name}</TableCell>
+                                            <TableCell className="py-1 text-xs">{t(p.name.toLowerCase().replace(/ /g, '').replace(/[()]/g, '') as any) || p.name}</TableCell>
                                             <TableCell className="py-1 text-xs font-mono">{p.quantity}</TableCell>
                                             <TableCell className={cn("py-1 text-xs font-mono", isRtl ? "text-left" : "text-right")} dir="ltr">{p.length.toFixed(1)} x {p.width.toFixed(1)}</TableCell>
                                           </TableRow>
@@ -297,7 +294,6 @@ export function HomePage() {
                     <MasterCuttingTable cuttingList={cuttingList} totalArea={totalArea} isRtl={isRtl} t={t} />
                   </TabsContent>
                 </Tabs>
-                {/* Print Only View */}
                 <div className="hidden print:block space-y-8">
                   <div className="border-b-2 border-primary pb-2">
                     <h2 className="text-xl font-bold uppercase tracking-wider">{t('projectPlan')}</h2>
@@ -352,7 +348,7 @@ function MasterCuttingTable({ cuttingList, totalArea, isRtl, t }: { cuttingList:
         {cuttingList.map((part, i) => (
           <TableRow key={i} className="font-mono text-sm group hover:bg-accent/20">
             <TableCell className="font-sans font-semibold">
-              <span className="text-primary">{t(part.name.toLowerCase().replace(/ /g, '').replace(/[\(\)]/g, '') as any) || part.name}</span>
+              <span className="text-primary">{t(part.name.toLowerCase().replace(/ /g, '').replace(/[()]/g, '') as any) || part.name}</span>
               <div className="text-[10px] text-muted-foreground font-normal">{part.description}</div>
             </TableCell>
             <TableCell className="text-center font-bold">{part.quantity}</TableCell>
