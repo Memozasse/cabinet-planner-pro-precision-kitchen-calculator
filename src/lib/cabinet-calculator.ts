@@ -8,12 +8,13 @@ export interface CabinetInput {
   backPanelInset: number;
   doorGap: number;
   forceSingleDoor: boolean;
-  hasToeKick: boolean;
-  toeKickHeight: number;
-  bottomInset: boolean;
-  hasBackPanel: boolean;
-  backPanelInsetToggle: boolean;
-  numShelves: number;
+}
+export interface CabinetResult {
+  id: number;
+  width: number;
+  doorCount: 1 | 2;
+  doorWidth: number;
+  doorHeight: number;
 }
 export interface CuttingPart {
   name: string;
@@ -21,28 +22,22 @@ export interface CuttingPart {
   length: number;
   width: number;
   description: string;
-  area?: number;
 }
-export interface CabinetResult {
-  id: number;
-  width: number;
-  height: number;
-  depth: number;
-  doorCount: 1 | 2;
-  doorWidth: number;
-  doorHeight: number;
-  parts: CuttingPart[];
-}
-const round = (num: number) => Math.round(num * 10) / 10;
 export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
   const { totalWallLength, maxCabinetWidth, minCabinetWidth } = input;
   if (totalWallLength <= 0 || maxCabinetWidth <= 0) return [];
+  // 1. Determine number of cabinets
   let n = Math.ceil(totalWallLength / maxCabinetWidth);
   let avgWidth = totalWallLength / n;
+  // Ensure avgWidth is not below min
   if (avgWidth < minCabinetWidth && n > 1) {
     n = Math.floor(totalWallLength / minCabinetWidth);
     if (n < 1) n = 1;
   }
+  // 2. Symmetrical Distribution Logic:
+  // Ends are equal. Middle ones are equal and maximized (up to maxCabinetWidth).
+  // If n=1, simple. If n=2, both are equal.
+  // If n > 2, we try to make inner cabinets = maxCabinetWidth.
   let widths: number[] = new Array(n).fill(0);
   if (n === 1) {
     widths[0] = totalWallLength;
@@ -50,10 +45,14 @@ export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
     widths[0] = totalWallLength / 2;
     widths[1] = totalWallLength / 2;
   } else {
+    // n >= 3
+    // Try to maximize middle (n-2) cabinets
     const innerCount = n - 2;
     let targetInnerWidth = maxCabinetWidth;
     let remainingForEnds = totalWallLength - (innerCount * targetInnerWidth);
+    // If remaining for ends is too small (less than min), shrink inner ones
     if (remainingForEnds < minCabinetWidth * 2) {
+      // Solve: 2*minWidth + innerCount*X = totalWallLength
       targetInnerWidth = (totalWallLength - 2 * minCabinetWidth) / innerCount;
       remainingForEnds = 2 * minCabinetWidth;
     }
@@ -64,108 +63,54 @@ export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
       widths[i] = targetInnerWidth;
     }
   }
-  const roundedWidths = widths.map(w => round(w));
+  // Rounding and precision correction (handle floating point)
+  // We round to 1 decimal place (mm precision for cm inputs)
+  const roundedWidths = widths.map(w => Math.round(w * 10) / 10);
   const sum = roundedWidths.reduce((a, b) => a + b, 0);
-  const diff = round(totalWallLength - sum);
+  const diff = Math.round((totalWallLength - sum) * 10) / 10;
+  // Apply correction to the center cabinet (or first of the two center ones)
   const centerIdx = Math.floor((n - 1) / 2);
-  roundedWidths[centerIdx] = round(roundedWidths[centerIdx] + diff);
+  roundedWidths[centerIdx] = Math.round((roundedWidths[centerIdx] + diff) * 10) / 10;
   return roundedWidths.map((w, i) => {
-    const cabId = i + 1;
     const doorCount = (input.forceSingleDoor || w < 60) ? 1 : 2;
     const doorHeight = input.cabinetHeight - (input.doorGap * 2);
+    // doorWidth calculation: (TotalWidth - (gaps between doors + outer gaps)) / count
+    // For simplicity: (Width - (doorCount + 1) * gap) / doorCount
     const doorWidth = (w - (doorCount + 1) * input.doorGap) / doorCount;
-    const parts: CuttingPart[] = [];
-    const H = input.cabinetHeight;
-    const D = input.cabinetDepth;
-    const T = input.materialThickness;
-    const cabLabel = `Cabinet #${cabId}`;
-    const sideHeight = input.hasToeKick ? H - input.toeKickHeight : H;
-    parts.push({
-      name: 'Side Panel',
-      length: round(sideHeight),
-      width: D,
-      quantity: 2,
-      description: `${cabLabel} (Left/Right)`
-    });
-    if (input.hasToeKick) {
-      parts.push({
-        name: 'Toe-kick Side Filler',
-        length: input.toeKickHeight,
-        width: D,
-        quantity: 2,
-        description: `${cabLabel} (Plinth Supports)`
-      });
-    }
-    const bottomWidth = input.bottomInset ? w - 2 * T : w;
-    parts.push({
-      name: 'Bottom Panel',
-      length: round(bottomWidth),
-      width: D,
-      quantity: 1,
-      description: `${cabLabel} (Structural)`
-    });
-    const topRailWidth = w - 2 * T;
-    parts.push({
-      name: 'Top Support Rail',
-      length: round(topRailWidth),
-      width: 10,
-      quantity: 2,
-      description: `${cabLabel} (Top Bracing)`
-    });
-    if (input.hasBackPanel) {
-      const bw = input.backPanelInsetToggle ? w - 2 * T : w;
-      const bh = input.backPanelInsetToggle ? H - 2 * T : H;
-      parts.push({
-        name: 'Back Panel (3mm)',
-        length: round(bh),
-        width: round(bw),
-        quantity: 1,
-        description: `${cabLabel} (Backing)`
-      });
-    }
-    if (input.numShelves > 0) {
-      parts.push({
-        name: 'Internal Shelf',
-        length: round(w - 2 * T),
-        width: round(D - 1.5),
-        quantity: input.numShelves,
-        description: `${cabLabel} (Adjustable)`
-      });
-    }
-    parts.push({
-      name: 'Front Door',
-      length: round(doorHeight),
-      width: round(doorWidth),
-      quantity: doorCount,
-      description: `${cabLabel} (Fascia)`
-    });
     return {
-      id: cabId,
+      id: i + 1,
       width: w,
-      height: H,
-      depth: D,
       doorCount: doorCount as 1 | 2,
-      doorWidth: round(doorWidth),
-      doorHeight: round(doorHeight),
-      parts
+      doorWidth: Math.round(doorWidth * 10) / 10,
+      doorHeight: Math.round(doorHeight * 10) / 10,
     };
   });
 }
 export function generateCuttingList(input: CabinetInput, plan: CabinetResult[]): CuttingPart[] {
   const partsMap = new Map<string, CuttingPart>();
+  const addPart = (name: string, length: number, width: number, qty: number, desc: string) => {
+    const key = `${name}-${length}-${width}`;
+    const existing = partsMap.get(key);
+    if (existing) {
+      existing.quantity += qty;
+    } else {
+      partsMap.set(key, { name, length, width, quantity: qty, description: desc });
+    }
+  };
   plan.forEach(cab => {
-    cab.parts.forEach(part => {
-      const key = `${part.name}-${part.length}-${part.width}`;
-      const existing = partsMap.get(key);
-      if (existing) {
-        existing.quantity += part.quantity;
-      } else {
-        partsMap.set(key, { ...part });
-      }
-    });
+    const { width } = cab;
+    const { cabinetHeight: H, cabinetDepth: D, materialThickness: T, backPanelInset: B } = input;
+    // Sides (Standard construction: sides go full height)
+    addPart('Side Panel', H, D, 2, `Cabinet ${cab.id}`);
+    // Bottom & Top (Between sides)
+    const internalWidth = width - 2 * T;
+    addPart('Bottom/Top Rail', internalWidth, D, 2, `Cabinet ${cab.id}`);
+    // Back Panel (Inset)
+    const backWidth = width - 2 * T;
+    const backHeight = H - 2 * T;
+    addPart('Back Panel (3mm)', backHeight, backWidth, 1, `Cabinet ${cab.id} - Inset ${B}mm`);
+    // Doors
+    addPart('Door', cab.doorHeight, cab.doorWidth, cab.doorCount, `Cabinet ${cab.id}`);
   });
-  return Array.from(partsMap.values()).map(p => ({
-    ...p,
-    area: round(p.length * p.width * p.quantity)
-  }));
+  return Array.from(partsMap.values());
 }
