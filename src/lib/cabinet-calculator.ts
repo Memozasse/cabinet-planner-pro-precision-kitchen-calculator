@@ -8,7 +8,6 @@ export interface CabinetInput {
   backPanelInset: number;
   doorGap: number;
   forceSingleDoor: boolean;
-  // New Phase 2 Fields
   hasToeKick: boolean;
   toeKickHeight: number;
   bottomInset: boolean;
@@ -34,6 +33,10 @@ export interface CabinetResult {
   doorHeight: number;
   parts: CuttingPart[];
 }
+/**
+ * Rounds to 1 decimal place with precision handling
+ */
+const round = (num: number) => Math.round(num * 10) / 10;
 export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
   const { totalWallLength, maxCabinetWidth, minCabinetWidth } = input;
   if (totalWallLength <= 0 || maxCabinetWidth <= 0) return [];
@@ -67,11 +70,12 @@ export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
     }
   }
   // Precision rounding and center correction
-  const roundedWidths = widths.map(w => Math.round(w * 10) / 10);
+  const roundedWidths = widths.map(w => round(w));
   const sum = roundedWidths.reduce((a, b) => a + b, 0);
-  const diff = Math.round((totalWallLength - sum) * 10) / 10;
+  const diff = round(totalWallLength - sum);
+  // Correction applied to the first of the middle pair or middle cabinet
   const centerIdx = Math.floor((n - 1) / 2);
-  roundedWidths[centerIdx] = Math.round((roundedWidths[centerIdx] + diff) * 10) / 10;
+  roundedWidths[centerIdx] = round(roundedWidths[centerIdx] + diff);
   return roundedWidths.map((w, i) => {
     const cabId = i + 1;
     const doorCount = (input.forceSingleDoor || w < 60) ? 1 : 2;
@@ -81,73 +85,74 @@ export function calculateCabinetPlan(input: CabinetInput): CabinetResult[] {
     const H = input.cabinetHeight;
     const D = input.cabinetDepth;
     const T = input.materialThickness;
+    const cabLabel = `Cabinet #${cabId}`;
     // Sides logic
     const sideHeight = input.hasToeKick ? H - input.toeKickHeight : H;
-    parts.push({ 
-      name: 'Side Panel', 
-      length: Math.round(sideHeight * 10) / 10, 
-      width: D, 
-      quantity: 2, 
-      description: `Cabinet ${cabId}` 
+    parts.push({
+      name: 'Side Panel',
+      length: round(sideHeight),
+      width: D,
+      quantity: 2,
+      description: `${cabLabel} (Left/Right)`
     });
     if (input.hasToeKick) {
-      parts.push({ 
-        name: 'Toe-kick Filler', 
-        length: input.toeKickHeight, 
-        width: D, 
-        quantity: 2, 
-        description: `Cabinet ${cabId}` 
+      parts.push({
+        name: 'Toe-kick Side Filler',
+        length: input.toeKickHeight,
+        width: D,
+        quantity: 2,
+        description: `${cabLabel} (Plinth Supports)`
       });
     }
-    // Bottom & Top Rails
+    // Bottom Panel
     const bottomWidth = input.bottomInset ? w - 2 * T : w;
-    parts.push({ 
-      name: 'Bottom Panel', 
-      length: Math.round(bottomWidth * 10) / 10, 
-      width: D, 
-      quantity: 1, 
-      description: `Cabinet ${cabId}` 
+    parts.push({
+      name: 'Bottom Panel',
+      length: round(bottomWidth),
+      width: D,
+      quantity: 1,
+      description: `${cabLabel} (Structural)`
     });
-    // Top Rails (Standard: 2 rails)
+    // Top Rails
     const topRailWidth = w - 2 * T;
-    parts.push({ 
-      name: 'Top Rail', 
-      length: Math.round(topRailWidth * 10) / 10, 
-      width: 10, // Standard 10cm rail
-      quantity: 2, 
-      description: `Cabinet ${cabId}` 
+    parts.push({
+      name: 'Top Support Rail',
+      length: round(topRailWidth),
+      width: 10,
+      quantity: 2,
+      description: `${cabLabel} (Top Bracing)`
     });
     // Back Panel
     if (input.hasBackPanel) {
       const bw = input.backPanelInsetToggle ? w - 2 * T : w;
       const bh = input.backPanelInsetToggle ? H - 2 * T : H;
-      parts.push({ 
-        name: 'Back Panel (3mm)', 
-        length: Math.round(bh * 10) / 10, 
-        width: Math.round(bw * 10) / 10, 
-        quantity: 1, 
-        description: `Cabinet ${cabId}` 
+      parts.push({
+        name: 'Back Panel (3mm)',
+        length: round(bh),
+        width: round(bw),
+        quantity: 1,
+        description: `${cabLabel} (Backing)`
       });
     }
     // Shelves
     if (input.numShelves > 0) {
-      parts.push({ 
-        name: 'Internal Shelf', 
-        length: Math.round((w - 2 * T) * 10) / 10, 
-        width: Math.round((D - 1) * 10) / 10, // 1cm depth clearance
-        quantity: input.numShelves, 
-        description: `Cabinet ${cabId}` 
+      parts.push({
+        name: 'Internal Shelf',
+        length: round(w - 2 * T),
+        width: round(D - 1.5), // Increased clearance for shelves
+        quantity: input.numShelves,
+        description: `${cabLabel} (Adjustable)`
       });
     }
     // Doors
-    const roundedDoorW = Math.round(doorWidth * 10) / 10;
-    const roundedDoorH = Math.round(doorHeight * 10) / 10;
-    parts.push({ 
-      name: 'Door', 
-      length: roundedDoorH, 
-      width: roundedDoorW, 
-      quantity: doorCount, 
-      description: `Cabinet ${cabId}` 
+    const roundedDoorW = round(doorWidth);
+    const roundedDoorH = round(doorHeight);
+    parts.push({
+      name: 'Front Door',
+      length: roundedDoorH,
+      width: roundedDoorW,
+      quantity: doorCount,
+      description: `${cabLabel} (Fascia)`
     });
     return {
       id: cabId,
@@ -176,6 +181,6 @@ export function generateCuttingList(input: CabinetInput, plan: CabinetResult[]):
   });
   return Array.from(partsMap.values()).map(p => ({
     ...p,
-    area: Math.round((p.length * p.width * p.quantity) * 10) / 10
+    area: round(p.length * p.width * p.quantity)
   }));
 }
